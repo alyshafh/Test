@@ -21,25 +21,45 @@ const emptyForm = {
 // or fill in - no guessing at hidden column names.
 const CSV_COLUMNS = ['activity_date', 'activity_type', 'person_name', 'company_name', 'job_title', 'profile_url', 'notes'];
 
+// The stages of a typical LinkedIn-sourced conversation, in order, used to
+// show a simple conversion funnel from the recorded counts. Each stage's
+// percentage is relative to the first stage in the funnel, so it's easy to
+// see where interest is being lost.
+const FUNNEL_STAGES: string[] = [
+  'Connection sent',
+  'Connection accepted',
+  'Conversation started',
+  'Meeting requested',
+  'Meeting booked',
+  'Opportunity generated',
+];
+
 export default function LinkedinActivityPanel({ prospects }: { prospects: Prospect[] }) {
   const [activities, setActivities] = useState<LinkedinActivity[]>([]);
   const [summary, setSummary] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importResult, setImportResult] = useState<{
     imported: number;
     failed: number;
+    matchedToProspect: number;
     errors: { row: number; message: string }[];
   } | null>(null);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   const load = () => {
     setLoading(true);
+    const params: Record<string, string> = {};
+    if (fromDate) params.from = fromDate;
+    if (toDate) params.to = toDate;
     api
-      .getLinkedinActivities()
+      .getLinkedinActivities(params)
       .then(({ activities: rows, summary: s }) => {
         setActivities(rows);
         setSummary(s);
@@ -48,24 +68,35 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
       .finally(() => setLoading(false));
   };
 
-  useEffect(load, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(load, [fromDate, toDate]);
+
+  const resetForm = () => {
+    setForm(emptyForm);
+    setEditingId(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError(null);
+    const payload = {
+      activity_date: form.activity_date,
+      activity_type: form.activity_type,
+      person_name: form.person_name || null,
+      company_name: form.company_name || null,
+      job_title: form.job_title || null,
+      profile_url: form.profile_url || null,
+      prospect_id: form.prospect_id ? Number(form.prospect_id) : null,
+      notes: form.notes || null,
+    };
     try {
-      await api.createLinkedinActivity({
-        activity_date: form.activity_date,
-        activity_type: form.activity_type,
-        person_name: form.person_name || null,
-        company_name: form.company_name || null,
-        job_title: form.job_title || null,
-        profile_url: form.profile_url || null,
-        prospect_id: form.prospect_id ? Number(form.prospect_id) : null,
-        notes: form.notes || null,
-      });
-      setForm({ ...emptyForm, activity_date: form.activity_date });
+      if (editingId) {
+        await api.updateLinkedinActivity(editingId, payload);
+      } else {
+        await api.createLinkedinActivity(payload);
+      }
+      resetForm();
       load();
     } catch (err) {
       setError((err as Error).message);
@@ -74,9 +105,25 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
     }
   };
 
+  const handleEdit = (a: LinkedinActivity) => {
+    setEditingId(a.id);
+    setForm({
+      activity_date: a.activity_date,
+      activity_type: a.activity_type,
+      person_name: a.person_name ?? '',
+      company_name: a.company_name ?? '',
+      job_title: a.job_title ?? '',
+      profile_url: a.profile_url ?? '',
+      prospect_id: a.prospect_id ? String(a.prospect_id) : '',
+      notes: a.notes ?? '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleDelete = async (id: number) => {
     if (!confirm('Delete this LinkedIn activity record?')) return;
     await api.deleteLinkedinActivity(id);
+    if (editingId === id) resetForm();
     load();
   };
 
@@ -123,6 +170,8 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
+
+  const funnelBase = summary[FUNNEL_STAGES[0]] ?? 0;
 
   return (
     <div>
@@ -188,6 +237,9 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
               value={form.company_name}
               onChange={(e) => setForm((f) => ({ ...f, company_name: e.target.value }))}
             />
+            <span className="mt-1 text-[11px] text-slate-400">
+              Matched automatically to an existing prospect by name, if one exists.
+            </span>
           </label>
           <label className="flex flex-col text-sm text-slate-600">
             <span className="mb-1 font-medium">Job title</span>
@@ -213,7 +265,7 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
               value={form.prospect_id}
               onChange={(e) => setForm((f) => ({ ...f, prospect_id: e.target.value }))}
             >
-              <option value="">—</option>
+              <option value="">— auto-match by company name —</option>
               {prospects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.organisation_name}
@@ -230,19 +282,54 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
               placeholder="What was said…"
             />
           </label>
-          <div className="sm:col-span-2 lg:col-span-4">
+          <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-4">
             <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? 'Saving…' : 'Log LinkedIn activity'}
+              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Log LinkedIn activity'}
             </button>
+            {editingId && (
+              <button type="button" onClick={resetForm} className="btn-secondary">
+                Cancel edit
+              </button>
+            )}
           </div>
         </form>
+      </div>
+
+      <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-1 text-sm font-semibold text-slate-700">Conversion funnel</h2>
+        <p className="mb-3 text-xs text-slate-500">
+          How far recorded LinkedIn activity progresses, stage by stage. Percentages are relative to "Connection
+          sent" and are only shown for stages with at least one recorded activity.
+        </p>
+        {funnelBase === 0 ? (
+          <p className="text-sm text-slate-400">No "Connection sent" activity recorded yet, so a funnel cannot be shown.</p>
+        ) : (
+          <div className="space-y-2">
+            {FUNNEL_STAGES.map((stage) => {
+              const count = summary[stage] ?? 0;
+              const pct = Math.min(100, Math.round((count / funnelBase) * 100));
+              return (
+                <div key={stage} className="flex items-center gap-3">
+                  <div className="w-44 shrink-0 text-xs text-slate-600">{stage}</div>
+                  <div className="h-3 flex-1 rounded-full bg-slate-100">
+                    <div className="h-3 rounded-full bg-cyan-500" style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="w-20 shrink-0 text-right text-xs text-slate-500">
+                    {count} ({pct}%)
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="mb-1 text-sm font-semibold text-slate-700">Import from CSV</h2>
         <p className="mb-3 text-xs text-slate-500">
           For bulk entries - for example a connections list you've exported from LinkedIn yourself, or a
-          spreadsheet you've filled in. Download the template below to see the exact column names expected.
+          spreadsheet you've filled in. Download the template below to see the exact column names expected. Rows
+          whose company name matches an existing prospect are linked to it automatically.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={downloadTemplate} className="btn-secondary">
@@ -269,7 +356,8 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
         </div>
         {importResult && (
           <div className="mt-3 rounded-md border border-cyan-300 bg-cyan-50 px-3 py-2 text-sm text-cyan-800">
-            Imported {importResult.imported} row(s). {importResult.failed > 0 && `${importResult.failed} row(s) could not be imported:`}
+            Imported {importResult.imported} row(s), {importResult.matchedToProspect} matched to an existing
+            prospect automatically. {importResult.failed > 0 && `${importResult.failed} row(s) could not be imported:`}
             {importResult.failed > 0 && (
               <ul className="mt-1 list-disc pl-5">
                 {importResult.errors.map((e) => (
@@ -280,6 +368,29 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
               </ul>
             )}
           </div>
+        )}
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <label className="flex flex-col text-sm text-slate-600">
+          <span className="mb-1 font-medium">From</span>
+          <input className="input" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+        </label>
+        <label className="flex flex-col text-sm text-slate-600">
+          <span className="mb-1 font-medium">To</span>
+          <input className="input" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+        </label>
+        {(fromDate || toDate) && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setFromDate('');
+              setToDate('');
+            }}
+          >
+            Clear date filter
+          </button>
         )}
       </div>
 
@@ -317,9 +428,15 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
                     )}
                     {a.job_title && <div className="text-xs text-slate-400">{a.job_title}</div>}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{a.company_name || '—'}</td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {a.company_name || '—'}
+                    {a.prospect_id && <div className="text-[11px] text-cyan-600">Linked to prospect</div>}
+                  </td>
                   <td className="px-4 py-3 text-slate-600">{a.notes || '—'}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <button className="mr-3 text-cyan-700 hover:underline" onClick={() => handleEdit(a)}>
+                      Edit
+                    </button>
                     <button className="text-rose-600 hover:underline" onClick={() => handleDelete(a.id)}>
                       Delete
                     </button>
@@ -329,7 +446,7 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
               {activities.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
-                    No LinkedIn activity logged yet.
+                    No LinkedIn activity logged for this date range.
                   </td>
                 </tr>
               )}

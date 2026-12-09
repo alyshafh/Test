@@ -139,6 +139,7 @@ export default function AIAdvisor() {
               <Fact label="Overdue opportunity follow-ups" value={String(analysis.facts.overdueOpportunityFollowUps)} />
               <Fact label="Activity (last 90 days)" value={String(analysis.facts.totalActivitiesLast90Days)} />
               <Fact label="New customers this month" value={String(analysis.facts.newCustomersThisMonth)} />
+              <Fact label="LinkedIn activities (total)" value={String(analysis.facts.totalLinkedinActivities)} />
             </div>
           </div>
 
@@ -165,6 +166,8 @@ export default function AIAdvisor() {
                 label="GP variance"
                 value={`${analysis.metrics.gpVariance >= 0 ? '+' : ''}${formatGBP(analysis.metrics.gpVariance)}`}
               />
+              <Fact label="LinkedIn acceptance rate" value={pct(analysis.metrics.linkedinAcceptanceRate)} />
+              <Fact label="LinkedIn meeting conversion" value={pct(analysis.metrics.linkedinMeetingConversionRate)} />
             </div>
           </div>
 

@@ -7,6 +7,7 @@
 // draw a reliable conclusion, it says so instead of guessing.
 import { db } from '../db/connection.js';
 import type { Target } from '../types.js';
+import { LINKEDIN_ACTIVITY_TYPES } from '../types.js';
 
 const MIN_RECORDS_FOR_TRENDS = 3;
 
@@ -45,6 +46,8 @@ export interface AdvisorFacts {
   mrrActual: number;
   gpActual: number;
   newCustomersThisMonth: number;
+  linkedinActivityCounts: Record<string, number>;
+  totalLinkedinActivities: number;
 }
 
 export interface AdvisorMetrics {
@@ -56,6 +59,8 @@ export interface AdvisorMetrics {
   proposalConversionRate: number | null; // proposal issued -> won
   mrrVariance: number;
   gpVariance: number;
+  linkedinAcceptanceRate: number | null; // connections accepted / sent
+  linkedinMeetingConversionRate: number | null; // meetings booked / conversations started
 }
 
 export interface AdvisorTrends {
@@ -166,6 +171,14 @@ function computeFacts(): AdvisorFacts {
       .get({ start, end }) as { c: number }
   ).c;
 
+  const linkedinRows = db
+    .prepare('SELECT activity_type AS key, COUNT(*) AS count FROM linkedin_activities GROUP BY activity_type')
+    .all() as { key: string; count: number }[];
+  const linkedinActivityCounts: Record<string, number> = {};
+  for (const type of LINKEDIN_ACTIVITY_TYPES) linkedinActivityCounts[type] = 0;
+  for (const row of linkedinRows) linkedinActivityCounts[row.key] = row.count;
+  const totalLinkedinActivities = Object.values(linkedinActivityCounts).reduce((a, b) => a + b, 0);
+
   return {
     totalActiveProspects,
     totalArchivedProspects,
@@ -180,6 +193,8 @@ function computeFacts(): AdvisorFacts {
     mrrActual,
     gpActual,
     newCustomersThisMonth,
+    linkedinActivityCounts,
+    totalLinkedinActivities,
   };
 }
 
@@ -228,6 +243,14 @@ function computeMetrics(facts: AdvisorFacts): AdvisorMetrics {
   const proposalsWon = facts.totalWonOpportunities;
   const proposalConversionRate = proposalsIssued > 0 ? proposalsWon / proposalsIssued : null;
 
+  const linkedinSent = facts.linkedinActivityCounts['Connection sent'] ?? 0;
+  const linkedinAccepted = facts.linkedinActivityCounts['Connection accepted'] ?? 0;
+  const linkedinAcceptanceRate = linkedinSent > 0 ? linkedinAccepted / linkedinSent : null;
+  const linkedinConversations = facts.linkedinActivityCounts['Conversation started'] ?? 0;
+  const linkedinMeetingsBooked = facts.linkedinActivityCounts['Meeting booked'] ?? 0;
+  const linkedinMeetingConversionRate =
+    linkedinConversations > 0 ? linkedinMeetingsBooked / linkedinConversations : null;
+
   return {
     winRate,
     averageSalesCycleDays: cycle.avgDays != null ? Math.round(cycle.avgDays) : null,
@@ -237,6 +260,8 @@ function computeMetrics(facts: AdvisorFacts): AdvisorMetrics {
     proposalConversionRate,
     mrrVariance: Math.round(facts.mrrActual - facts.target.mrr_target),
     gpVariance: Math.round(facts.gpActual - facts.target.gp_target),
+    linkedinAcceptanceRate,
+    linkedinMeetingConversionRate,
   };
 }
 
@@ -311,6 +336,15 @@ function buildRuleBasedNarrative(
       metrics.openPipelineValue
     )} (weighted: ${gbp(metrics.weightedPipelineValue)}).`
   );
+  if (facts.totalLinkedinActivities > 0) {
+    summary.push(
+      `${facts.totalLinkedinActivities} LinkedIn activity/activities recorded in total${
+        metrics.linkedinAcceptanceRate !== null
+          ? ` (connection acceptance rate: ${Math.round(metrics.linkedinAcceptanceRate * 100)}%)`
+          : ''
+      }.`
+    );
+  }
   if (metrics.winRate !== null) {
     summary.push(
       `Win rate so far is ${Math.round(metrics.winRate * 100)}% (${facts.totalWonOpportunities} won of ${
@@ -384,6 +418,16 @@ function buildRuleBasedNarrative(
       `Proposal-to-win conversion is ${Math.round(metrics.proposalConversionRate * 100)}% — consider reviewing proposal content and follow-up timing.`
     );
   }
+  if (metrics.linkedinAcceptanceRate !== null && metrics.linkedinAcceptanceRate < 0.4) {
+    opportunitiesForImprovement.push(
+      `LinkedIn connection acceptance rate is ${Math.round(metrics.linkedinAcceptanceRate * 100)}% — consider personalising connection requests to improve this.`
+    );
+  }
+  if (facts.totalLinkedinActivities === 0) {
+    opportunitiesForImprovement.push(
+      'No LinkedIn activity has been logged yet — since LinkedIn is a key source of new business, recording connections and conversations will improve future recommendations.'
+    );
+  }
 
   // --- Recommended actions ---
   if (facts.overdueProspectFollowUps > 0 || facts.overdueOpportunityFollowUps > 0) {
@@ -399,6 +443,11 @@ function buildRuleBasedNarrative(
   if (facts.totalOpenOpportunities < 5) {
     recommendedActions.push(
       'The open pipeline is relatively small — increase new prospect outreach to keep a healthy flow of opportunities.'
+    );
+  }
+  if (metrics.linkedinMeetingConversionRate !== null && metrics.linkedinMeetingConversionRate < 0.2) {
+    recommendedActions.push(
+      `Only ${Math.round(metrics.linkedinMeetingConversionRate * 100)}% of LinkedIn conversations turn into booked meetings — try asking for a meeting earlier in the conversation.`
     );
   }
   if (recommendedActions.length === 0) {

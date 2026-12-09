@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -305,6 +305,14 @@ describe('AI business advisor', () => {
 });
 
 describe('LinkedIn activity tracking', () => {
+  beforeAll(async () => {
+    await request(app).post('/api/prospects').send({
+      organisation_name: 'Linkedin Match Co',
+      stage: 'Identified',
+      sector: 'Commercial SME',
+    });
+  });
+
   it('logs a manual LinkedIn activity entry', async () => {
     const res = await request(app).post('/api/linkedin').send({
       activity_date: '2027-01-05',
@@ -344,5 +352,59 @@ describe('LinkedIn activity tracking', () => {
     expect(res.body.imported).toBe(1);
     expect(res.body.failed).toBe(1);
     expect(res.body.errors[0].row).toBe(2);
+  });
+
+  it('auto-matches a manual entry to an existing prospect by company name', async () => {
+    const res = await request(app).post('/api/linkedin').send({
+      activity_date: '2027-01-08',
+      activity_type: 'Connection accepted',
+      person_name: 'Match Person',
+      company_name: 'Linkedin Match Co',
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.prospect_id).toBeTruthy();
+  });
+
+  it('auto-matches an imported row to an existing prospect by company name and reports the match count', async () => {
+    const res = await request(app)
+      .post('/api/linkedin/import')
+      .send({
+        rows: [{ activity_date: '2027-01-09', activity_type: 'Message sent', company_name: 'Linkedin Match Co' }],
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.imported).toBe(1);
+    expect(res.body.matchedToProspect).toBe(1);
+  });
+
+  it('edits an existing LinkedIn activity entry', async () => {
+    const create = await request(app).post('/api/linkedin').send({
+      activity_date: '2027-01-10',
+      activity_type: 'Message sent',
+      person_name: 'Original Name',
+    });
+    const id = create.body.id;
+    const update = await request(app).put(`/api/linkedin/${id}`).send({
+      activity_date: '2027-01-11',
+      activity_type: 'Reply received',
+      person_name: 'Updated Name',
+    });
+    expect(update.status).toBe(200);
+    expect(update.body.activity_type).toBe('Reply received');
+    expect(update.body.person_name).toBe('Updated Name');
+  });
+
+  it('returns 404 when editing a LinkedIn activity that does not exist', async () => {
+    const res = await request(app)
+      .put('/api/linkedin/999999')
+      .send({ activity_date: '2027-01-12', activity_type: 'Message sent' });
+    expect(res.status).toBe(404);
+  });
+
+  it('filters LinkedIn activities by date range', async () => {
+    const res = await request(app).get('/api/linkedin?from=2027-01-10&to=2027-01-11');
+    expect(res.status).toBe(200);
+    expect(res.body.activities.every((a: any) => a.activity_date >= '2027-01-10' && a.activity_date <= '2027-01-11')).toBe(
+      true
+    );
   });
 });

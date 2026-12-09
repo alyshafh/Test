@@ -147,10 +147,15 @@ export const api = {
   },
   createLinkedinActivity: (data: Partial<LinkedinActivity>) =>
     request<LinkedinActivity>('/linkedin', { method: 'POST', body: JSON.stringify(data) }),
+  updateLinkedinActivity: (id: number, data: Partial<LinkedinActivity>) =>
+    request<LinkedinActivity>(`/linkedin/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteLinkedinActivity: (id: number) => request<void>(`/linkedin/${id}`, { method: 'DELETE' }),
   importLinkedinActivities: (rows: Record<string, string>[]) =>
-    request<{ imported: number; failed: number; errors: { row: number; message: string }[] }>('/linkedin/import', {
-      method: 'POST',
-      body: JSON.stringify({ rows }),
-    }),
+    request<{ imported: number; failed: number; matchedToProspect: number; errors: { row: number; message: string }[] }>(
+      '/linkedin/import',
+      {
+        method: 'POST',
+        body: JSON.stringify({ rows }),
+      }
+    ),
 };

@@ -275,6 +275,8 @@ export interface AdvisorFacts {
   mrrActual: number;
   gpActual: number;
   newCustomersThisMonth: number;
+  linkedinActivityCounts: Record<string, number>;
+  totalLinkedinActivities: number;
 }
 
 export interface AdvisorMetrics {
@@ -286,6 +288,8 @@ export interface AdvisorMetrics {
   proposalConversionRate: number | null;
   mrrVariance: number;
   gpVariance: number;
+  linkedinAcceptanceRate: number | null;
+  linkedinMeetingConversionRate: number | null;
 }
 
 export interface AdvisorTrends {
