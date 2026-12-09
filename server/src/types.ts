@@ -46,6 +46,17 @@ export const ACTIVITY_TYPES = [
   'Other',
 ] as const;
 
+export const LINKEDIN_ACTIVITY_TYPES = [
+  'Connection sent',
+  'Connection accepted',
+  'Message sent',
+  'Reply received',
+  'Conversation started',
+  'Meeting requested',
+  'Meeting booked',
+  'Opportunity generated',
+] as const;
+
 export interface Prospect {
   id: number;
   organisation_name: string;
@@ -100,6 +111,20 @@ export interface Activity {
   prospect_id: number | null;
   opportunity_id: number | null;
   activity_date: string;
+  notes: string | null;
+  is_sample: number;
+  created_at: string;
+}
+
+export interface LinkedinActivity {
+  id: number;
+  activity_date: string;
+  activity_type: string;
+  person_name: string | null;
+  company_name: string | null;
+  job_title: string | null;
+  profile_url: string | null;
+  prospect_id: number | null;
   notes: string | null;
   is_sample: number;
   created_at: string;

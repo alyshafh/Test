@@ -9,6 +9,7 @@ import { sampleDataRouter } from './routes/sampleData.js';
 import { plannerRouter } from './routes/planner.js';
 import { marketingRouter } from './routes/marketing.js';
 import { advisorRouter } from './routes/advisor.js';
+import { linkedinRouter } from './routes/linkedin.js';
 
 // Building the Express app in its own module (separate from index.ts, which
 // starts the actual listener) means tests can import and exercise the app
@@ -31,6 +32,7 @@ export function createApp() {
   app.use('/api/planner', plannerRouter);
   app.use('/api/marketing', marketingRouter);
   app.use('/api/advisor', advisorRouter);
+  app.use('/api/linkedin', linkedinRouter);
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error(err);

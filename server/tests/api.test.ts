@@ -303,3 +303,46 @@ describe('AI business advisor', () => {
     expect(res.body.facts.totalWonOpportunities).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('LinkedIn activity tracking', () => {
+  it('logs a manual LinkedIn activity entry', async () => {
+    const res = await request(app).post('/api/linkedin').send({
+      activity_date: '2027-01-05',
+      activity_type: 'Connection sent',
+      person_name: 'Test Person',
+      company_name: 'Test Co',
+      profile_url: 'https://www.linkedin.com/in/test-person',
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.activity_type).toBe('Connection sent');
+  });
+
+  it('rejects an invalid activity type', async () => {
+    const res = await request(app)
+      .post('/api/linkedin')
+      .send({ activity_date: '2027-01-05', activity_type: 'Not a real type' });
+    expect(res.status).toBe(400);
+  });
+
+  it('lists entries with a summary count by type', async () => {
+    const res = await request(app).get('/api/linkedin');
+    expect(res.status).toBe(200);
+    expect(res.body.activities.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.summary['Connection sent']).toBeGreaterThanOrEqual(1);
+  });
+
+  it('imports valid CSV-derived rows and reports invalid ones separately', async () => {
+    const res = await request(app)
+      .post('/api/linkedin/import')
+      .send({
+        rows: [
+          { activity_date: '2027-01-06', activity_type: 'Message sent', person_name: 'Import Person' },
+          { activity_date: '2027-01-07', activity_type: 'Not valid' },
+        ],
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.imported).toBe(1);
+    expect(res.body.failed).toBe(1);
+    expect(res.body.errors[0].row).toBe(2);
+  });
+});

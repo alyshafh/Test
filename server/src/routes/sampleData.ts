@@ -15,7 +15,10 @@ sampleDataRouter.post('/clear', (_req, res) => {
     const plannerTasks = db.prepare('DELETE FROM planner_tasks WHERE is_sample = 1').run().changes;
     const campaigns = db.prepare('DELETE FROM campaigns WHERE is_sample = 1').run().changes;
     const contentItems = db.prepare('DELETE FROM content_items WHERE is_sample = 1').run().changes;
-    return { activities, opportunities, prospects, plannerTasks, campaigns, contentItems };
+    const linkedinActivities = db
+      .prepare('DELETE FROM linkedin_activities WHERE is_sample = 1')
+      .run().changes;
+    return { activities, opportunities, prospects, plannerTasks, campaigns, contentItems, linkedinActivities };
   })();
   res.json({ removed: result });
 });
@@ -53,8 +56,14 @@ sampleDataRouter.get('/status', (_req, res) => {
       count: number;
     }
   ).count;
+  const linkedinActivities = (
+    db.prepare('SELECT COUNT(*) AS count FROM linkedin_activities WHERE is_sample = 1').get() as {
+      count: number;
+    }
+  ).count;
   res.json({
-    hasSampleData: prospects + opportunities + activities + plannerTasks + campaigns + contentItems > 0,
-    counts: { prospects, opportunities, activities, plannerTasks, campaigns, contentItems },
+    hasSampleData:
+      prospects + opportunities + activities + plannerTasks + campaigns + contentItems + linkedinActivities > 0,
+    counts: { prospects, opportunities, activities, plannerTasks, campaigns, contentItems, linkedinActivities },
   });
 });

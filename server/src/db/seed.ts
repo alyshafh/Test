@@ -289,6 +289,61 @@ function seedSampleData() {
   });
   insertActivities(sampleActivities);
 
+  const insertLinkedinActivity = db.prepare(`
+    INSERT INTO linkedin_activities (
+      activity_date, activity_type, person_name, company_name, job_title, profile_url, prospect_id, notes, is_sample
+    ) VALUES (
+      @activity_date, @activity_type, @person_name, @company_name, @job_title, @profile_url, @prospect_id, @notes, 1
+    )
+  `);
+
+  const sampleLinkedinActivities = [
+    {
+      activity_date: iso(-12),
+      activity_type: 'Connection sent',
+      person_name: 'Sample Contact A',
+      company_name: 'Castlegate Medical Group',
+      job_title: 'Practice Manager',
+      profile_url: 'https://www.linkedin.com/in/sample-contact-a',
+      prospect_id: byName['[SAMPLE] Castlegate Medical Group'] ?? null,
+      notes: 'Sample data: sent after webinar attendance.',
+    },
+    {
+      activity_date: iso(-10),
+      activity_type: 'Connection accepted',
+      person_name: 'Sample Contact A',
+      company_name: 'Castlegate Medical Group',
+      job_title: 'Practice Manager',
+      profile_url: 'https://www.linkedin.com/in/sample-contact-a',
+      prospect_id: byName['[SAMPLE] Castlegate Medical Group'] ?? null,
+      notes: 'Sample data.',
+    },
+    {
+      activity_date: iso(-9),
+      activity_type: 'Message sent',
+      person_name: 'Sample Contact A',
+      company_name: 'Castlegate Medical Group',
+      job_title: 'Practice Manager',
+      profile_url: 'https://www.linkedin.com/in/sample-contact-a',
+      prospect_id: byName['[SAMPLE] Castlegate Medical Group'] ?? null,
+      notes: 'Sample data: introduced managed IT support services.',
+    },
+    {
+      activity_date: iso(-6),
+      activity_type: 'Reply received',
+      person_name: 'Sample Contact B',
+      company_name: 'Bright Futures Charity',
+      job_title: 'Operations Lead',
+      profile_url: 'https://www.linkedin.com/in/sample-contact-b',
+      prospect_id: byName['[SAMPLE] Bright Futures Charity'] ?? null,
+      notes: 'Sample data: asked about Cyber Essentials for charities.',
+    },
+  ];
+  const insertLinkedinActivities = db.transaction((rows: typeof sampleLinkedinActivities) => {
+    for (const row of rows) insertLinkedinActivity.run(row);
+  });
+  insertLinkedinActivities(sampleLinkedinActivities);
+
   console.log('[seed] Sample prospects, opportunities and activities created (all labelled [SAMPLE]).');
 }
 

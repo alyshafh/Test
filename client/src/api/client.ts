@@ -6,6 +6,7 @@ import type {
   Campaign,
   ContentItem,
   DashboardData,
+  LinkedinActivity,
   Opportunity,
   PlannerSummary,
   PlannerTask,
@@ -136,4 +137,20 @@ export const api = {
   // AI Business Advisor
   getAdvisorStatus: () => request<AdvisorStatus>('/advisor/status'),
   analyseBusiness: () => request<AdvisorAnalysis>('/advisor/analyse', { method: 'POST' }),
+
+  // LinkedIn activity tracking
+  getLinkedinActivities: (params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request<{ activities: LinkedinActivity[]; summary: Record<string, number> }>(
+      `/linkedin${qs ? `?${qs}` : ''}`
+    );
+  },
+  createLinkedinActivity: (data: Partial<LinkedinActivity>) =>
+    request<LinkedinActivity>('/linkedin', { method: 'POST', body: JSON.stringify(data) }),
+  deleteLinkedinActivity: (id: number) => request<void>(`/linkedin/${id}`, { method: 'DELETE' }),
+  importLinkedinActivities: (rows: Record<string, string>[]) =>
+    request<{ imported: number; failed: number; errors: { row: number; message: string }[] }>('/linkedin/import', {
+      method: 'POST',
+      body: JSON.stringify({ rows }),
+    }),
 };

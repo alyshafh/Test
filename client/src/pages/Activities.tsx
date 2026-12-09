@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import type { Activity, Opportunity, Prospect } from '../types';
 import { ACTIVITY_TYPES } from '../types';
 import SampleDataBanner from '../components/SampleDataBanner';
+import LinkedinActivityPanel from '../components/LinkedinActivityPanel';
 import { formatDate, todayISODate } from '../utils/format';
 
 const emptyForm = {
@@ -14,6 +15,7 @@ const emptyForm = {
 };
 
 export default function Activities() {
+  const [tab, setTab] = useState<'general' | 'linkedin'>('general');
   const [activities, setActivities] = useState<Activity[]>([]);
   const [prospects, setProspects] = useState<Prospect[]>([]);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
@@ -90,6 +92,29 @@ export default function Activities() {
         </p>
       </div>
 
+      <div className="mb-6 flex gap-2 border-b border-slate-200">
+        <button
+          className={`px-4 py-2 text-sm font-medium ${
+            tab === 'general' ? 'border-b-2 border-cyan-600 text-cyan-700' : 'text-slate-500 hover:text-slate-700'
+          }`}
+          onClick={() => setTab('general')}
+        >
+          General activities
+        </button>
+        <button
+          className={`px-4 py-2 text-sm font-medium ${
+            tab === 'linkedin' ? 'border-b-2 border-cyan-600 text-cyan-700' : 'text-slate-500 hover:text-slate-700'
+          }`}
+          onClick={() => setTab('linkedin')}
+        >
+          LinkedIn activity
+        </button>
+      </div>
+
+      {tab === 'linkedin' ? (
+        <LinkedinActivityPanel prospects={prospects} />
+      ) : (
+        <>
       <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 text-sm font-semibold text-slate-700">Quick activity entry</h2>
         {error && (
@@ -211,6 +236,8 @@ export default function Activities() {
             </tbody>
           </table>
         </div>
+      )}
+        </>
       )}
     </div>
   );
