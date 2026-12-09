@@ -7,6 +7,7 @@ import Activities from './pages/Activities';
 import Settings from './pages/Settings';
 import WeeklyPlanner from './pages/WeeklyPlanner';
 import MarketingHub from './pages/MarketingHub';
+import AIAdvisor from './pages/AIAdvisor';
 import ComingSoon from './pages/ComingSoon';
 
 export default function App() {
@@ -20,15 +21,7 @@ export default function App() {
           <Route path="activities" element={<Activities />} />
           <Route path="weekly-planner" element={<WeeklyPlanner />} />
           <Route path="marketing-hub" element={<MarketingHub />} />
-          <Route
-            path="ai-advisor"
-            element={
-              <ComingSoon
-                title="AI Business Advisor"
-                description="AI-powered analysis of your recorded business data, built only from real information you enter, arrives in a later phase."
-              />
-            }
-          />
+          <Route path="ai-advisor" element={<AIAdvisor />} />
           <Route
             path="reports"
             element={

@@ -225,3 +225,62 @@ export interface ContentItem {
   created_at: string;
   updated_at: string;
 }
+
+export interface AdvisorStatus {
+  configured: boolean;
+  provider: string | null;
+}
+
+export interface AdvisorCountRow {
+  key: string | null;
+  count: number;
+}
+
+export interface AdvisorFacts {
+  totalActiveProspects: number;
+  totalArchivedProspects: number;
+  totalOpenOpportunities: number;
+  totalWonOpportunities: number;
+  totalLostOpportunities: number;
+  totalActivitiesLast90Days: number;
+  overdueProspectFollowUps: number;
+  overdueOpportunityFollowUps: number;
+  month: string;
+  target: Target;
+  mrrActual: number;
+  gpActual: number;
+  newCustomersThisMonth: number;
+}
+
+export interface AdvisorMetrics {
+  winRate: number | null;
+  averageSalesCycleDays: number | null;
+  weightedPipelineValue: number;
+  openPipelineValue: number;
+  meetingConversionRate: number | null;
+  proposalConversionRate: number | null;
+  mrrVariance: number;
+  gpVariance: number;
+}
+
+export interface AdvisorTrends {
+  sufficientData: boolean;
+  mostDiscussedServices: AdvisorCountRow[];
+  mostResponsiveSectors: AdvisorCountRow[];
+  leadSources: AdvisorCountRow[];
+  commonReasonsLost: AdvisorCountRow[];
+}
+
+export interface AdvisorAnalysis {
+  generatedAt: string;
+  facts: AdvisorFacts;
+  metrics: AdvisorMetrics;
+  trends: AdvisorTrends;
+  summary: string[];
+  risks: string[];
+  opportunitiesForImprovement: string[];
+  recommendedActions: string[];
+  suggestedMarketingActivities: string[];
+  narrativeSource: 'rule-based' | 'ai';
+  aiNote: string | null;
+}

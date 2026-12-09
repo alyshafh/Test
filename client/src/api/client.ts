@@ -1,6 +1,8 @@
 // A small fetch wrapper so every page doesn't need to repeat error handling.
 import type {
   Activity,
+  AdvisorAnalysis,
+  AdvisorStatus,
   Campaign,
   ContentItem,
   DashboardData,
@@ -130,4 +132,8 @@ export const api = {
   updateContentItem: (id: number, data: Partial<ContentItem>) =>
     request<ContentItem>(`/marketing/content/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteContentItem: (id: number) => request<void>(`/marketing/content/${id}`, { method: 'DELETE' }),
+
+  // AI Business Advisor
+  getAdvisorStatus: () => request<AdvisorStatus>('/advisor/status'),
+  analyseBusiness: () => request<AdvisorAnalysis>('/advisor/analyse', { method: 'POST' }),
 };

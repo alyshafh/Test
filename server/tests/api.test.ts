@@ -273,3 +273,33 @@ describe('marketing hub', () => {
     expect(res.body.length).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('AI business advisor', () => {
+  it('reports AI provider status (unconfigured in tests)', async () => {
+    const res = await request(app).get('/api/advisor/status');
+    expect(res.status).toBe(200);
+    expect(res.body.configured).toBe(false);
+    expect(res.body.provider).toBeNull();
+  });
+
+  it('produces a rule-based analysis built from recorded data', async () => {
+    const res = await request(app).post('/api/advisor/analyse');
+    expect(res.status).toBe(200);
+    expect(res.body.narrativeSource).toBe('rule-based');
+    expect(res.body.aiNote).toMatch(/No AI provider is configured/);
+    // Facts and metrics must be present and numeric - never invented strings.
+    expect(typeof res.body.facts.totalActiveProspects).toBe('number');
+    expect(typeof res.body.metrics.openPipelineValue).toBe('number');
+    // Narrative sections should always contain at least one entry.
+    expect(res.body.summary.length).toBeGreaterThan(0);
+    expect(res.body.risks.length).toBeGreaterThan(0);
+    expect(res.body.recommendedActions.length).toBeGreaterThan(0);
+    expect(res.body.suggestedMarketingActivities.length).toBeGreaterThan(0);
+  });
+
+  it('reflects the won opportunity created earlier in the facts', async () => {
+    const res = await request(app).post('/api/advisor/analyse');
+    expect(res.status).toBe(200);
+    expect(res.body.facts.totalWonOpportunities).toBeGreaterThanOrEqual(1);
+  });
+});

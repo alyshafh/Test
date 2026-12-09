@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
-import type { Target } from '../types';
+import type { AdvisorStatus, Target } from '../types';
 import { monthLabel } from '../utils/format';
 
 const MONTHS_2027 = Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, '0')}`);
@@ -13,17 +13,21 @@ export default function Settings() {
   const [sampleStatus, setSampleStatus] = useState<{ hasSampleData: boolean; counts: Record<string, number> } | null>(
     null
   );
+  const [advisorStatus, setAdvisorStatus] = useState<AdvisorStatus | null>(null);
 
   const load = () => {
     setLoading(true);
-    Promise.all([api.getTargets(), api.getSampleDataStatus()]).then(([list, status]) => {
-      const byMonth: Record<string, Partial<Target>> = {};
-      for (const m of MONTHS_2027) byMonth[m] = { mrr_target: 0, gp_target: 0, new_customers_target: 1, meetings_target: 8 };
-      for (const t of list) byMonth[t.month] = t;
-      setTargets(byMonth);
-      setSampleStatus(status);
-      setLoading(false);
-    });
+    Promise.all([api.getTargets(), api.getSampleDataStatus(), api.getAdvisorStatus()]).then(
+      ([list, status, advisor]) => {
+        const byMonth: Record<string, Partial<Target>> = {};
+        for (const m of MONTHS_2027) byMonth[m] = { mrr_target: 0, gp_target: 0, new_customers_target: 1, meetings_target: 8 };
+        for (const t of list) byMonth[t.month] = t;
+        setTargets(byMonth);
+        setSampleStatus(status);
+        setAdvisorStatus(advisor);
+        setLoading(false);
+      }
+    );
   };
 
   useEffect(load, []);
@@ -71,6 +75,22 @@ export default function Settings() {
           {message}
         </div>
       )}
+
+      <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-2 text-sm font-semibold text-slate-700">AI Business Advisor</h2>
+        {advisorStatus?.configured ? (
+          <p className="text-sm text-slate-500">
+            An AI provider ({advisorStatus.provider}) is configured and will write the business analysis narrative.
+          </p>
+        ) : (
+          <p className="text-sm text-slate-500">
+            No AI provider is configured. The AI Business Advisor still works using built-in rule-based analysis of
+            your recorded data. To use a real AI model instead, add <code>AI_API_KEY</code> (and optionally{' '}
+            <code>AI_PROVIDER</code>, <code>AI_MODEL</code>, <code>AI_BASE_URL</code>) to the <code>server/.env</code>{' '}
+            file and restart the server. The key stays on the server and is never sent to the browser.
+          </p>
+        )}
+      </div>
 
       <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="mb-2 text-sm font-semibold text-slate-700">Sample data</h2>
