@@ -12,7 +12,10 @@ sampleDataRouter.post('/clear', (_req, res) => {
       .prepare('DELETE FROM opportunities WHERE is_sample = 1')
       .run().changes;
     const prospects = db.prepare('DELETE FROM prospects WHERE is_sample = 1').run().changes;
-    return { activities, opportunities, prospects };
+    const plannerTasks = db.prepare('DELETE FROM planner_tasks WHERE is_sample = 1').run().changes;
+    const campaigns = db.prepare('DELETE FROM campaigns WHERE is_sample = 1').run().changes;
+    const contentItems = db.prepare('DELETE FROM content_items WHERE is_sample = 1').run().changes;
+    return { activities, opportunities, prospects, plannerTasks, campaigns, contentItems };
   })();
   res.json({ removed: result });
 });
@@ -35,8 +38,23 @@ sampleDataRouter.get('/status', (_req, res) => {
       count: number;
     }
   ).count;
+  const plannerTasks = (
+    db.prepare('SELECT COUNT(*) AS count FROM planner_tasks WHERE is_sample = 1').get() as {
+      count: number;
+    }
+  ).count;
+  const campaigns = (
+    db.prepare('SELECT COUNT(*) AS count FROM campaigns WHERE is_sample = 1').get() as {
+      count: number;
+    }
+  ).count;
+  const contentItems = (
+    db.prepare('SELECT COUNT(*) AS count FROM content_items WHERE is_sample = 1').get() as {
+      count: number;
+    }
+  ).count;
   res.json({
-    hasSampleData: prospects + opportunities + activities > 0,
-    counts: { prospects, opportunities, activities },
+    hasSampleData: prospects + opportunities + activities + plannerTasks + campaigns + contentItems > 0,
+    counts: { prospects, opportunities, activities, plannerTasks, campaigns, contentItems },
   });
 });

@@ -292,6 +292,114 @@ function seedSampleData() {
   console.log('[seed] Sample prospects, opportunities and activities created (all labelled [SAMPLE]).');
 }
 
+function seedPlannerAndMarketing() {
+  const existing = (
+    db.prepare('SELECT COUNT(*) AS count FROM planner_tasks WHERE is_sample = 1').get() as {
+      count: number;
+    }
+  ).count;
+  if (existing > 0) {
+    console.log('[seed] Sample planner/marketing data already present, skipping.');
+    return;
+  }
+
+  const today = new Date();
+  const iso = (daysOffset: number) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() + daysOffset);
+    return d.toISOString().slice(0, 10);
+  };
+
+  const insertTask = db.prepare(`
+    INSERT INTO planner_tasks (title, task_type, status, priority, due_date, notes, is_sample)
+    VALUES (@title, @task_type, @status, @priority, @due_date, @notes, 1)
+  `);
+  const sampleTasks = [
+    {
+      title: '[SAMPLE] Follow up with Harlow & Co Solicitors on proposal',
+      task_type: 'Proposal to follow up',
+      status: 'Pending',
+      priority: 'High',
+      due_date: iso(-1),
+      notes: 'Sample data: proposal sent, awaiting response.',
+    },
+    {
+      title: '[SAMPLE] Arrange discovery call with Bright Futures Charity',
+      task_type: 'Meeting to arrange',
+      status: 'Pending',
+      priority: 'Medium',
+      due_date: iso(2),
+      notes: 'Sample data: next step after initial conversation.',
+    },
+    {
+      title: '[SAMPLE] Draft LinkedIn post on cyber security basics',
+      task_type: 'Marketing activity',
+      status: 'Completed',
+      priority: 'Low',
+      due_date: iso(-4),
+      notes: 'Sample data: completed task shown for demonstration.',
+    },
+  ];
+  const insertTasks = db.transaction((rows: typeof sampleTasks) => {
+    for (const row of rows) insertTask.run(row);
+  });
+  insertTasks(sampleTasks);
+
+  const insertCampaign = db.prepare(`
+    INSERT INTO campaigns (
+      name, target_audience, target_sector, service, start_date, end_date, status,
+      leads_generated, meetings_generated, opportunities_generated, customers_won, notes, is_sample
+    ) VALUES (
+      @name, @target_audience, @target_sector, @service, @start_date, @end_date, @status,
+      @leads_generated, @meetings_generated, @opportunities_generated, @customers_won, @notes, 1
+    )
+  `);
+  const campaignInfo = insertCampaign.run({
+    name: '[SAMPLE] Cyber security for charities campaign',
+    target_audience: 'Charity operations and finance leads',
+    target_sector: 'Charity / Not-for-profit',
+    service: 'Cyber security',
+    start_date: iso(-20),
+    end_date: iso(10),
+    status: 'Active',
+    leads_generated: 6,
+    meetings_generated: 2,
+    opportunities_generated: 1,
+    customers_won: 0,
+    notes: 'Sample data: LinkedIn-led awareness campaign ahead of Cyber Essentials renewal season.',
+  });
+
+  const insertContent = db.prepare(`
+    INSERT INTO content_items (title, body, platform, status, scheduled_date, campaign_id, is_sample)
+    VALUES (@title, @body, @platform, @status, @scheduled_date, @campaign_id, 1)
+  `);
+  const sampleContent = [
+    {
+      title: '[SAMPLE] 5 cyber security basics every charity should have in place',
+      body: 'Sample data: a warm, practical post sharing quick wins for small charity teams, linking to a free review offer.',
+      platform: 'LinkedIn',
+      status: 'Draft',
+      scheduled_date: iso(3),
+      campaign_id: campaignInfo.lastInsertRowid,
+    },
+    {
+      title: '[SAMPLE] Client story: supporting a growing medical practice with Copilot',
+      body: 'Sample data: short case-study style post on how Microsoft Copilot saved admin time for a healthcare client.',
+      platform: 'LinkedIn',
+      status: 'Idea',
+      scheduled_date: null,
+      campaign_id: null,
+    },
+  ];
+  const insertContents = db.transaction((rows: typeof sampleContent) => {
+    for (const row of rows) insertContent.run(row);
+  });
+  insertContents(sampleContent);
+
+  console.log('[seed] Sample planner tasks, a campaign and content ideas created (all labelled [SAMPLE]).');
+}
+
 seedTargets();
 seedSampleData();
+seedPlannerAndMarketing();
 console.log('[seed] Done.');

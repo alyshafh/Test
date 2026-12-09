@@ -5,6 +5,8 @@ import Prospects from './pages/Prospects';
 import Pipeline from './pages/Pipeline';
 import Activities from './pages/Activities';
 import Settings from './pages/Settings';
+import WeeklyPlanner from './pages/WeeklyPlanner';
+import MarketingHub from './pages/MarketingHub';
 import ComingSoon from './pages/ComingSoon';
 
 export default function App() {
@@ -16,24 +18,8 @@ export default function App() {
           <Route path="prospects" element={<Prospects />} />
           <Route path="pipeline" element={<Pipeline />} />
           <Route path="activities" element={<Activities />} />
-          <Route
-            path="weekly-planner"
-            element={
-              <ComingSoon
-                title="Weekly Planner"
-                description="A guided weekly planner that recommends priorities from your pipeline and follow-ups is planned for a later phase."
-              />
-            }
-          />
-          <Route
-            path="marketing-hub"
-            element={
-              <ComingSoon
-                title="Marketing Hub"
-                description="Campaign planning, a content calendar and LinkedIn post drafting arrive in a later phase."
-              />
-            }
-          />
+          <Route path="weekly-planner" element={<WeeklyPlanner />} />
+          <Route path="marketing-hub" element={<MarketingHub />} />
           <Route
             path="ai-advisor"
             element={

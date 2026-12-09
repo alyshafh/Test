@@ -1,8 +1,12 @@
 // A small fetch wrapper so every page doesn't need to repeat error handling.
 import type {
   Activity,
+  Campaign,
+  ContentItem,
   DashboardData,
   Opportunity,
+  PlannerSummary,
+  PlannerTask,
   Prospect,
   Target,
   YearlyPoint,
@@ -78,4 +82,52 @@ export const api = {
   getSampleDataStatus: () =>
     request<{ hasSampleData: boolean; counts: Record<string, number> }>('/sample-data/status'),
   clearSampleData: () => request<{ removed: Record<string, number> }>('/sample-data/clear', { method: 'POST' }),
+
+  // Weekly planner
+  getPlannerTasks: (params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request<PlannerTask[]>(`/planner/tasks${qs ? `?${qs}` : ''}`);
+  },
+  getPlannerSummary: () => request<PlannerSummary>('/planner/summary'),
+  createPlannerTask: (data: Partial<PlannerTask>) =>
+    request<PlannerTask>('/planner/tasks', { method: 'POST', body: JSON.stringify(data) }),
+  updatePlannerTask: (id: number, data: Partial<PlannerTask>) =>
+    request<PlannerTask>(`/planner/tasks/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  completePlannerTask: (id: number, completed: boolean) =>
+    request<PlannerTask>(`/planner/tasks/${id}/complete`, {
+      method: 'PATCH',
+      body: JSON.stringify({ completed }),
+    }),
+  reschedulePlannerTask: (id: number, due_date: string | null) =>
+    request<PlannerTask>(`/planner/tasks/${id}/reschedule`, {
+      method: 'PATCH',
+      body: JSON.stringify({ due_date }),
+    }),
+  deletePlannerTask: (id: number) => request<void>(`/planner/tasks/${id}`, { method: 'DELETE' }),
+  generateWeeklyPlan: () =>
+    request<{ generatedAt: string; tasksCreated: number; tasks: PlannerTask[]; basis: Record<string, number> }>(
+      '/planner/generate',
+      { method: 'POST' }
+    ),
+
+  // Marketing hub
+  getCampaigns: (params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request<Campaign[]>(`/marketing/campaigns${qs ? `?${qs}` : ''}`);
+  },
+  createCampaign: (data: Partial<Campaign>) =>
+    request<Campaign>('/marketing/campaigns', { method: 'POST', body: JSON.stringify(data) }),
+  updateCampaign: (id: number, data: Partial<Campaign>) =>
+    request<Campaign>(`/marketing/campaigns/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteCampaign: (id: number) => request<void>(`/marketing/campaigns/${id}`, { method: 'DELETE' }),
+
+  getContentItems: (params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request<ContentItem[]>(`/marketing/content${qs ? `?${qs}` : ''}`);
+  },
+  createContentItem: (data: Partial<ContentItem>) =>
+    request<ContentItem>('/marketing/content', { method: 'POST', body: JSON.stringify(data) }),
+  updateContentItem: (id: number, data: Partial<ContentItem>) =>
+    request<ContentItem>(`/marketing/content/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteContentItem: (id: number) => request<void>(`/marketing/content/${id}`, { method: 'DELETE' }),
 };

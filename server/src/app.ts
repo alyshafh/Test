@@ -6,6 +6,8 @@ import { opportunitiesRouter } from './routes/opportunities.js';
 import { activitiesRouter } from './routes/activities.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { sampleDataRouter } from './routes/sampleData.js';
+import { plannerRouter } from './routes/planner.js';
+import { marketingRouter } from './routes/marketing.js';
 
 // Building the Express app in its own module (separate from index.ts, which
 // starts the actual listener) means tests can import and exercise the app
@@ -25,6 +27,8 @@ export function createApp() {
   app.use('/api/activities', activitiesRouter);
   app.use('/api/dashboard', dashboardRouter);
   app.use('/api/sample-data', sampleDataRouter);
+  app.use('/api/planner', plannerRouter);
+  app.use('/api/marketing', marketingRouter);
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error(err);

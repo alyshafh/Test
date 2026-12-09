@@ -151,3 +151,77 @@ export interface YearlyPoint {
   mrr_actual: number;
   gp_actual: number;
 }
+
+export const TASK_TYPES = [
+  'New prospect to contact',
+  'Follow up conversation',
+  'Meeting to arrange',
+  'Meeting scheduled',
+  'Proposal to follow up',
+  'Marketing activity',
+  'Other',
+] as const;
+
+export const TASK_STATUSES = ['Pending', 'Completed'] as const;
+export const TASK_PRIORITIES = ['High', 'Medium', 'Low'] as const;
+
+export interface PlannerTask {
+  id: number;
+  title: string;
+  task_type: string;
+  status: string;
+  priority: string;
+  due_date: string | null;
+  prospect_id: number | null;
+  opportunity_id: number | null;
+  notes: string | null;
+  is_generated: number;
+  is_sample: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlannerSummary {
+  weekStart: string;
+  weekEnd: string;
+  pending: number;
+  completed: number;
+  overdue: number;
+  dueThisWeek: number;
+}
+
+export const CAMPAIGN_STATUSES = ['Planned', 'Active', 'Completed'] as const;
+
+export interface Campaign {
+  id: number;
+  name: string;
+  target_audience: string | null;
+  target_sector: string | null;
+  service: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  status: string;
+  leads_generated: number;
+  meetings_generated: number;
+  opportunities_generated: number;
+  customers_won: number;
+  notes: string | null;
+  is_sample: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export const CONTENT_STATUSES = ['Idea', 'Draft', 'Scheduled', 'Posted'] as const;
+
+export interface ContentItem {
+  id: number;
+  title: string;
+  body: string | null;
+  platform: string;
+  status: string;
+  scheduled_date: string | null;
+  campaign_id: number | null;
+  is_sample: number;
+  created_at: string;
+  updated_at: string;
+}

@@ -7,7 +7,10 @@ runMigrations();
 const activities = db.prepare('DELETE FROM activities WHERE is_sample = 1').run().changes;
 const opportunities = db.prepare('DELETE FROM opportunities WHERE is_sample = 1').run().changes;
 const prospects = db.prepare('DELETE FROM prospects WHERE is_sample = 1').run().changes;
+const plannerTasks = db.prepare('DELETE FROM planner_tasks WHERE is_sample = 1').run().changes;
+const campaigns = db.prepare('DELETE FROM campaigns WHERE is_sample = 1').run().changes;
+const contentItems = db.prepare('DELETE FROM content_items WHERE is_sample = 1').run().changes;
 
 console.log(
-  `[clear-sample-data] removed ${prospects} prospects, ${opportunities} opportunities, ${activities} activities.`
+  `[clear-sample-data] removed ${prospects} prospects, ${opportunities} opportunities, ${activities} activities, ${plannerTasks} planner tasks, ${campaigns} campaigns, ${contentItems} content items.`
 );

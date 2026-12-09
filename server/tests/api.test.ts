@@ -168,3 +168,108 @@ describe('sample data', () => {
     expect(statusAfter.body.hasSampleData).toBe(false);
   });
 });
+
+describe('weekly planner', () => {
+  let taskId: number;
+
+  it('creates a task', async () => {
+    const res = await request(app).post('/api/planner/tasks').send({
+      title: 'Call Acme Testing Ltd',
+      task_type: 'Follow up conversation',
+      priority: 'High',
+      due_date: '2027-01-20',
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('Pending');
+    taskId = res.body.id;
+  });
+
+  it('rejects a task with no title', async () => {
+    const res = await request(app).post('/api/planner/tasks').send({ task_type: 'Other' });
+    expect(res.status).toBe(400);
+  });
+
+  it('lists tasks and finds the new one', async () => {
+    const res = await request(app).get('/api/planner/tasks');
+    expect(res.status).toBe(200);
+    expect(res.body.some((t: any) => t.id === taskId)).toBe(true);
+  });
+
+  it('reschedules a task', async () => {
+    const res = await request(app)
+      .patch(`/api/planner/tasks/${taskId}/reschedule`)
+      .send({ due_date: '2027-01-25' });
+    expect(res.status).toBe(200);
+    expect(res.body.due_date).toBe('2027-01-25');
+  });
+
+  it('completes a task', async () => {
+    const res = await request(app).patch(`/api/planner/tasks/${taskId}/complete`).send({});
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('Completed');
+  });
+
+  it('returns a weekly summary', async () => {
+    const res = await request(app).get('/api/planner/summary');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('pending');
+    expect(res.body).toHaveProperty('completed');
+  });
+
+  it('generates a plan from recorded overdue follow-ups only', async () => {
+    await request(app).post('/api/prospects').send({
+      organisation_name: 'Overdue Test Co',
+      stage: 'Identified',
+      follow_up_date: '2020-01-01', // deliberately long overdue
+    });
+    const res = await request(app).post('/api/planner/generate').send({});
+    expect(res.status).toBe(200);
+    expect(res.body.tasksCreated).toBeGreaterThanOrEqual(1);
+    expect(res.body.tasks.some((t: any) => t.title.includes('Overdue Test Co'))).toBe(true);
+  });
+});
+
+describe('marketing hub', () => {
+  let campaignId: number;
+
+  it('creates a campaign', async () => {
+    const res = await request(app).post('/api/marketing/campaigns').send({
+      name: 'Spring Cyber Security Campaign',
+      target_sector: 'Charity / Not-for-profit',
+      service: 'Cyber security',
+      status: 'Planned',
+    });
+    expect(res.status).toBe(201);
+    campaignId = res.body.id;
+  });
+
+  it('rejects a campaign with no name', async () => {
+    const res = await request(app).post('/api/marketing/campaigns').send({ status: 'Planned' });
+    expect(res.status).toBe(400);
+  });
+
+  it('updates a campaign', async () => {
+    const res = await request(app)
+      .put(`/api/marketing/campaigns/${campaignId}`)
+      .send({ status: 'Active', leads_generated: 3 });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('Active');
+    expect(res.body.leads_generated).toBe(3);
+  });
+
+  it('creates a content item linked to the campaign', async () => {
+    const res = await request(app).post('/api/marketing/content').send({
+      title: 'Why charities need Cyber Essentials',
+      status: 'Draft',
+      campaign_id: campaignId,
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.campaign_id).toBe(campaignId);
+  });
+
+  it('lists content filtered by campaign', async () => {
+    const res = await request(app).get(`/api/marketing/content?campaign_id=${campaignId}`);
+    expect(res.status).toBe(200);
+    expect(res.body.length).toBeGreaterThanOrEqual(1);
+  });
+});
