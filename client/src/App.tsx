@@ -1,0 +1,39 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import Dashboard from './pages/Dashboard';
+import Prospects from './pages/Prospects';
+import Pipeline from './pages/Pipeline';
+import Activities from './pages/Activities';
+import Settings from './pages/Settings';
+import WeeklyPlanner from './pages/WeeklyPlanner';
+import MarketingHub from './pages/MarketingHub';
+import AIAdvisor from './pages/AIAdvisor';
+import ComingSoon from './pages/ComingSoon';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="prospects" element={<Prospects />} />
+          <Route path="pipeline" element={<Pipeline />} />
+          <Route path="activities" element={<Activities />} />
+          <Route path="weekly-planner" element={<WeeklyPlanner />} />
+          <Route path="marketing-hub" element={<MarketingHub />} />
+          <Route path="ai-advisor" element={<AIAdvisor />} />
+          <Route
+            path="reports"
+            element={
+              <ComingSoon
+                title="Reports"
+                description="Detailed MRR/GP reporting, conversion rates and trend analysis arrive in a later phase."
+              />
+            }
+          />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}

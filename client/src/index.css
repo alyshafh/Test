@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  font-family: -apple-system, 'Segoe UI', Roboto, system-ui, sans-serif;
+  background-color: #f4f6f8; /* light grey app background */
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500;
+  }
+  .btn-primary {
+    @apply rounded-md bg-[#0b1f33] px-4 py-2 text-sm font-medium text-white hover:bg-[#13304f] disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50;
+  }
+}
