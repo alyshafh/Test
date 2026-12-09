@@ -130,6 +130,29 @@ export interface LinkedinActivity {
   created_at: string;
 }
 
+export interface LinkedinTargetSuggestion {
+  prospectId: number;
+  organisationName: string;
+  sector: string | null;
+  stage: string;
+  reason: string;
+}
+
+export interface LinkedinContentIdea {
+  topic: string;
+  angle: string;
+  basedOn: string;
+  recordCount: number;
+}
+
+export interface DailyLinkedinIdeas {
+  date: string;
+  sufficientTopicData: boolean;
+  whoToTarget: LinkedinTargetSuggestion[];
+  whatToPost: LinkedinContentIdea[];
+  generalTips: string[];
+}
+
 export interface Target {
   id: number;
   month: string;

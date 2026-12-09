@@ -3,8 +3,17 @@ import { z } from 'zod';
 import { db } from '../db/connection.js';
 import type { LinkedinActivity } from '../types.js';
 import { LINKEDIN_ACTIVITY_TYPES } from '../types.js';
+import { generateDailyLinkedinIdeas } from '../services/linkedinIdeas.js';
 
 export const linkedinRouter = Router();
+
+// GET /api/linkedin/ideas - today's "who to target / what to post" ideas,
+// built entirely from recorded prospects and opportunities. Placed before
+// the "/:id" routes so it is never mistaken for an activity ID.
+linkedinRouter.get('/ideas', (req, res) => {
+  const date = typeof req.query.date === 'string' ? req.query.date : undefined;
+  res.json(generateDailyLinkedinIdeas(date));
+});
 
 const linkedinActivitySchema = z.object({
   activity_date: z.string().min(1, 'Date is required'),

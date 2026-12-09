@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
-import type { LinkedinActivity, Prospect } from '../types';
+import type { DailyLinkedinIdeas, LinkedinActivity, Prospect } from '../types';
 import { LINKEDIN_ACTIVITY_TYPES } from '../types';
 import { formatDate, todayISODate } from '../utils/format';
 import { csvToRecords } from '../utils/csv';
@@ -38,6 +38,8 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
   const [activities, setActivities] = useState<LinkedinActivity[]>([]);
   const [summary, setSummary] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [ideas, setIdeas] = useState<DailyLinkedinIdeas | null>(null);
+  const [ideasError, setIdeasError] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -70,6 +72,13 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, [fromDate, toDate]);
+
+  useEffect(() => {
+    api
+      .getDailyLinkedinIdeas()
+      .then(setIdeas)
+      .catch((e) => setIdeasError(e.message));
+  }, []);
 
   const resetForm = () => {
     setForm(emptyForm);
@@ -175,6 +184,77 @@ export default function LinkedinActivityPanel({ prospects }: { prospects: Prospe
 
   return (
     <div>
+      <div className="mb-6 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-900 to-slate-700 p-5 shadow-sm">
+        <h2 className="mb-1 text-sm font-semibold text-white">Today's LinkedIn ideas</h2>
+        <p className="mb-4 text-xs text-slate-300">
+          Built from your recorded prospects and pipeline data, refreshed daily. Not AI-generated - once an AI
+          provider is configured, this can also draft full post text.
+        </p>
+        {ideasError && (
+          <div className="mb-3 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            {ideasError}
+          </div>
+        )}
+        {!ideas ? (
+          <div className="text-sm text-slate-300">Loading…</div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-cyan-300">Who to target today</h3>
+              {ideas.whoToTarget.length === 0 ? (
+                <p className="text-sm text-slate-300">
+                  No overdue or stale prospects right now - nothing urgent to flag today.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {ideas.whoToTarget.map((t) => (
+                    <li key={t.prospectId} className="rounded-lg bg-white/10 px-3 py-2 text-sm text-white">
+                      <div className="font-medium">
+                        {t.organisationName} {t.sector && <span className="text-slate-300">· {t.sector}</span>}
+                      </div>
+                      <div className="text-xs text-slate-300">{t.reason}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-cyan-300">What to post about</h3>
+              {!ideas.sufficientTopicData ? (
+                <p className="text-sm text-slate-300">
+                  Not enough prospects/opportunities recorded yet to suggest a reliable topic. Keep logging data to
+                  unlock this.
+                </p>
+              ) : ideas.whatToPost.length === 0 ? (
+                <p className="text-sm text-slate-300">No service or sector data recorded yet.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {ideas.whatToPost.map((idea, i) => (
+                    <li key={i} className="rounded-lg bg-white/10 px-3 py-2 text-sm text-white">
+                      <div className="font-medium">{idea.topic}</div>
+                      <div className="text-xs text-slate-300">{idea.angle}</div>
+                      <div className="mt-1 text-[11px] text-cyan-300">{idea.basedOn}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-cyan-300">
+                How to approach it <span className="normal-case text-slate-400">(general best practice)</span>
+              </h3>
+              <ul className="space-y-2">
+                {ideas.generalTips.map((tip, i) => (
+                  <li key={i} className="rounded-lg bg-white/10 px-3 py-2 text-sm text-white">
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="mb-1 text-sm font-semibold text-slate-700">LinkedIn activity</h2>
         <p className="mb-3 text-xs text-slate-500">

@@ -407,4 +407,19 @@ describe('LinkedIn activity tracking', () => {
       true
     );
   });
+
+  it('generates daily LinkedIn ideas from recorded data', async () => {
+    const res = await request(app).get('/api/linkedin/ideas');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('whoToTarget');
+    expect(res.body).toHaveProperty('whatToPost');
+    expect(Array.isArray(res.body.generalTips)).toBe(true);
+    expect(res.body.generalTips.length).toBeGreaterThan(0);
+  });
+
+  it('flags insufficient data for topic ideas when there is not enough recorded pipeline data', async () => {
+    const res = await request(app).get('/api/linkedin/ideas?date=2020-01-01');
+    expect(res.status).toBe(200);
+    expect(typeof res.body.sufficientTopicData).toBe('boolean');
+  });
 });

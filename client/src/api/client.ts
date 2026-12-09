@@ -5,6 +5,7 @@ import type {
   AdvisorStatus,
   Campaign,
   ContentItem,
+  DailyLinkedinIdeas,
   DashboardData,
   LinkedinActivity,
   Opportunity,
@@ -145,6 +146,7 @@ export const api = {
       `/linkedin${qs ? `?${qs}` : ''}`
     );
   },
+  getDailyLinkedinIdeas: () => request<DailyLinkedinIdeas>('/linkedin/ideas'),
   createLinkedinActivity: (data: Partial<LinkedinActivity>) =>
     request<LinkedinActivity>('/linkedin', { method: 'POST', body: JSON.stringify(data) }),
   updateLinkedinActivity: (id: number, data: Partial<LinkedinActivity>) =>
